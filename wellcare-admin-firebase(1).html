@@ -1,0 +1,1168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wellcare Admin — Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Bebas+Neue&display=swap" rel="stylesheet">
+
+<!-- FIREBASE SDK -->
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+
+<style>
+:root{
+  --g:#1a5c38;--g2:#2a8a55;--gl:#e8f5ee;
+  --b:#2255a4;--bl:#eef3ff;
+  --r:#c0392b;--rl:#fef2f2;
+  --gold:#f39c12;
+  --bg:#0f1923;--bg2:#161f2b;--bg3:#1e2d3d;
+  --sf:#243447;--sf2:#2d3f52;
+  --t:#e8f4f0;--t2:#8faabb;--t3:#5a7a8c;
+  --bd:#2d4058;--bd2:#3d5268;
+  --acc:#00d4aa;--acc2:#00b87c;
+  --fn:'Nunito',sans-serif;--fd:'Bebas Neue',sans-serif;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+body{font-family:var(--fn);background:var(--bg);color:var(--t);height:100vh;overflow:hidden;display:flex;flex-direction:column}
+input,button,select,textarea{font-family:var(--fn)}
+button{cursor:pointer;border:none;background:none}
+
+/* FIREBASE SETUP */
+#fb-setup{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:9999;padding:20px}
+.fbs{background:var(--bg2);border:1px solid var(--bd2);border-radius:20px;padding:40px;width:460px;text-align:center}
+.fbs h1{font-family:var(--fd);font-size:32px;color:var(--acc);letter-spacing:2px;margin-bottom:4px}
+.fbs p{color:var(--t2);font-size:13px;margin-bottom:20px;line-height:1.6}
+.fbs-inp{width:100%;background:var(--bg3);border:2px solid var(--bd2);border-radius:10px;padding:11px 14px;font-size:12px;color:var(--t);outline:none;margin-bottom:10px;font-family:monospace;resize:vertical}
+.fbs-inp:focus{border-color:var(--acc)}
+.fbs-btn{width:100%;background:var(--g);color:#fff;border-radius:10px;padding:13px;font-size:15px;font-weight:800;cursor:pointer;margin-bottom:10px}
+.fbs-btn:hover{background:var(--g2)}
+.fbs-hint{font-size:11px;color:var(--t3);line-height:1.7}
+.fbs-hint a{color:var(--acc);text-decoration:none}
+
+/* LOGIN */
+#login-sc{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:8888;display:none}
+.lcbox{background:var(--bg2);border:1px solid var(--bd2);border-radius:20px;padding:44px;width:420px;text-align:center}
+.lc-brand{font-family:var(--fd);font-size:34px;color:var(--acc);letter-spacing:2px}
+.lc-sub{font-size:12px;color:var(--t2);letter-spacing:3px;text-transform:uppercase;margin:4px 0 20px}
+.lc-inp{width:100%;background:var(--bg3);border:2px solid var(--bd2);border-radius:10px;padding:12px 16px;font-size:14px;color:var(--t);outline:none;margin-bottom:10px;transition:border-color .2s}
+.lc-inp:focus{border-color:var(--acc)}
+.lc-btn{width:100%;background:var(--g);color:#fff;border-radius:10px;padding:13px;font-size:15px;font-weight:800;cursor:pointer;transition:all .2s}
+.lc-btn:hover{background:var(--g2)}
+.lc-err{color:var(--r);font-size:13px;font-weight:700;margin-top:8px;display:none}
+.lc-hint{font-size:11px;color:var(--t3);margin-top:14px}
+
+/* APP */
+#app{display:none;flex:1;flex-direction:column;overflow:hidden}
+
+/* TOPBAR */
+.topbar{height:52px;background:var(--bg2);border-bottom:1px solid var(--bd);display:flex;align-items:center;padding:0 18px;gap:12px;flex-shrink:0}
+.tb-brand{display:flex;align-items:center;gap:8px}
+.tb-name{font-family:var(--fd);font-size:20px;color:var(--acc);letter-spacing:1px}
+.tb-tag{font-size:10px;background:var(--b);color:#fff;padding:2px 8px;border-radius:8px;font-weight:800}
+.tb-live{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--acc);font-weight:700;margin-left:12px}
+.live-dot{width:8px;height:8px;border-radius:50%;background:var(--acc);animation:blink 2s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.tb-clock{font-family:monospace;font-size:13px;color:var(--t2);margin-left:auto}
+.tb-notif{position:relative;width:36px;height:36px;border-radius:8px;background:var(--sf);border:1px solid var(--bd2);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .2s}
+.tb-notif:hover{background:var(--sf2)}
+.tb-notif svg{stroke:var(--t2);width:18px;height:18px}
+.notif-badge{position:absolute;top:-5px;right:-5px;background:var(--r);color:#fff;font-size:9px;font-weight:900;border-radius:10px;min-width:18px;height:18px;display:none;align-items:center;justify-content:center;padding:0 3px;animation:pulse 1s ease infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.2)}}
+.tb-btn{height:34px;padding:0 14px;border-radius:8px;border:1px solid var(--bd2);background:var(--sf);color:var(--t2);font-size:12px;font-weight:700;cursor:pointer;transition:all .2s;white-space:nowrap}
+.tb-btn:hover{background:var(--sf2);color:var(--t)}
+.tb-btn.danger{color:var(--r);border-color:var(--r)}
+.tb-btn.danger:hover{background:var(--rl)}
+
+/* LAYOUT */
+.layout{display:flex;flex:1;overflow:hidden}
+
+/* SIDEBAR */
+.sidebar{width:210px;background:var(--bg2);border-right:1px solid var(--bd);display:flex;flex-direction:column;flex-shrink:0}
+.nav-sec{padding:14px 12px 6px;font-size:10px;font-weight:800;color:var(--t3);letter-spacing:1.5px;text-transform:uppercase}
+.nav-item{display:flex;align-items:center;gap:9px;padding:9px 14px;cursor:pointer;border-radius:8px;margin:1px 8px;color:var(--t2);font-size:13px;font-weight:700;transition:all .15s;position:relative}
+.nav-item:hover{background:var(--sf);color:var(--t)}
+.nav-item.active{background:linear-gradient(135deg,var(--g),var(--g2));color:#fff}
+.nav-item .ni{font-size:16px;width:20px;text-align:center}
+.nav-badge{margin-left:auto;background:var(--r);color:#fff;font-size:9px;font-weight:900;border-radius:10px;min-width:18px;height:18px;display:flex;align-items:center;justify-content:center;padding:0 4px}
+.nav-badge.pulse{animation:pulse 1s infinite}
+.sb-footer{margin-top:auto;padding:12px;border-top:1px solid var(--bd)}
+.sb-info{background:var(--bg3);border-radius:8px;padding:10px;text-align:center;font-size:11px;color:var(--t2)}
+.sb-info strong{color:var(--acc);display:block;font-size:15px;font-weight:900;margin-bottom:2px}
+
+/* MAIN */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.page{display:none;flex:1;flex-direction:column;overflow:hidden}
+.page.active{display:flex}
+.ph{padding:14px 20px 12px;border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:12px;flex-shrink:0;background:var(--bg2)}
+.ph h1{font-size:20px;font-weight:900;flex:1}
+.ph p{font-size:12px;color:var(--t2);margin-top:2px}
+.ph-acts{margin-left:auto;display:flex;gap:8px}
+.btn{height:36px;padding:0 16px;border-radius:8px;border:none;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px;transition:all .2s;white-space:nowrap}
+.btn-p{background:var(--g);color:#fff}.btn-p:hover{background:var(--g2)}
+.btn-s{background:var(--sf);color:var(--t2);border:1px solid var(--bd2)}.btn-s:hover{background:var(--sf2);color:var(--t)}
+.btn-b{background:var(--b);color:#fff}
+.btn-r{background:var(--r);color:#fff}
+.btn-sm{height:30px;padding:0 12px;font-size:12px}
+.pb{flex:1;overflow-y:auto;padding:16px 20px}
+.pb::-webkit-scrollbar{width:5px}
+.pb::-webkit-scrollbar-thumb{background:var(--bd2);border-radius:3px}
+
+/* NEW ORDER NOTIFICATION POPUP */
+.order-popup{position:fixed;top:60px;right:20px;width:360px;background:var(--sf);border:2px solid var(--acc);border-radius:16px;padding:18px;z-index:8000;box-shadow:0 8px 32px rgba(0,212,170,.25);transform:translateX(420px);transition:transform .4s cubic-bezier(.34,1.56,.64,1);pointer-events:none}
+.order-popup.show{transform:translateX(0);pointer-events:all}
+.op-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.op-ico{width:40px;height:40px;border-radius:10px;background:var(--gl);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+.op-ttl{font-size:14px;font-weight:900;color:var(--acc)}
+.op-sub{font-size:12px;color:var(--t2);font-weight:600;margin-top:2px}
+.op-body{background:var(--bg3);border-radius:10px;padding:10px;margin-bottom:12px;font-size:12px;color:var(--t2);font-weight:600;line-height:1.8}
+.op-body b{color:var(--t);font-weight:800}
+.op-acts{display:flex;gap:8px}
+.op-btn{flex:1;height:36px;border-radius:8px;font-size:13px;font-weight:800;cursor:pointer;border:none;transition:all .2s}
+.sound-ping{position:fixed;opacity:0;pointer-events:none}
+
+/* DASHBOARD */
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
+.stat-card{background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:18px}
+.stat-card .sv{font-size:26px;font-weight:900;color:var(--acc)}
+.stat-card .sl{font-size:12px;color:var(--t2);font-weight:600;margin-top:3px}
+.stat-card .si{font-size:24px;margin-bottom:8px}
+.stat-card .ss{font-size:11px;color:var(--t3);margin-top:5px}
+.dash-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.dpanel{background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:16px}
+.dpanel h3{font-size:14px;font-weight:800;margin-bottom:12px}
+
+/* FULL ORDER CARD */
+.order-full-card{background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:18px;margin-bottom:14px;transition:border-color .2s}
+.order-full-card.new-order{border-color:var(--acc)}
+.ofc-hdr{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:14px;gap:10px}
+.ofc-id{font-size:15px;font-weight:900;color:var(--acc);font-family:monospace}
+.ofc-dt{font-size:11px;color:var(--t3);margin-top:3px}
+.ofc-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.ofc-box{background:var(--bg3);border-radius:10px;padding:12px}
+.ofc-box label{font-size:10px;color:var(--t3);text-transform:uppercase;font-weight:800;display:block;margin-bottom:6px;letter-spacing:.5px}
+.ofc-box .val{font-size:13px;font-weight:700;color:var(--t);line-height:1.6}
+.ofc-items-title{font-size:12px;font-weight:900;color:var(--t2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.ofc-item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed var(--bd)}
+.ofc-item:last-child{border-bottom:none}
+.ofc-item-img{width:38px;height:38px;background:var(--bg3);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;overflow:hidden}
+.ofc-item-img img{width:100%;height:100%;object-fit:contain}
+.ofc-item-info{flex:1}
+.ofc-item-info h5{font-size:13px;font-weight:800;color:var(--t)}
+.ofc-item-info p{font-size:11px;color:var(--t2);margin-top:1px}
+.ofc-item-right{text-align:right;flex-shrink:0}
+.ofc-item-qty{font-size:11px;color:var(--t2);font-weight:700}
+.ofc-item-price{font-size:14px;font-weight:900;color:var(--acc);font-family:monospace}
+.ofc-foot{display:flex;align-items:center;justify-content:space-between;padding-top:12px;border-top:2px solid var(--bd);margin-top:10px}
+.ofc-total{font-size:20px;font-weight:900;color:var(--acc);font-family:monospace}
+.new-badge{background:var(--r);color:#fff;font-size:9px;font-weight:900;padding:2px 8px;border-radius:10px;margin-left:8px;animation:pulse 1s infinite}
+
+/* STATUS BADGES */
+.sbadge{font-size:11px;font-weight:900;padding:4px 10px;border-radius:20px}
+.s-pending{background:#3d2d1f;color:#ffaa77}
+.s-confirmed{background:#1f2d3d;color:#88aaff}
+.s-dispatched{background:#2d1f3d;color:#cc88ff}
+.s-delivered{background:#1f3d2d;color:#88ffbb}
+.s-cancelled{background:#3d1f1f;color:#ff8888}
+
+/* STATUS SELECT */
+.sts-sel{border:1.5px solid var(--bd2);border-radius:8px;padding:7px 12px;font-size:13px;font-weight:800;background:var(--sf2);color:var(--t);outline:none;cursor:pointer}
+
+/* TABLES */
+.tbar-wrap{display:flex;gap:10px;margin-bottom:14px;align-items:center;flex-wrap:wrap}
+.srch{background:var(--sf);border:1px solid var(--bd2);border-radius:8px;padding:8px 14px;color:var(--t);font-size:13px;outline:none;width:240px}
+.srch:focus{border-color:var(--acc)}
+.fsel{background:var(--sf);border:1px solid var(--bd2);border-radius:8px;padding:8px 12px;color:var(--t);font-size:13px;outline:none;cursor:pointer}
+.tw{background:var(--sf);border:1px solid var(--bd);border-radius:14px;overflow:hidden}
+.dtbl{width:100%;border-collapse:collapse}
+.dtbl th{background:var(--bg3);padding:10px 14px;text-align:left;font-size:11px;font-weight:800;color:var(--t2);text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--bd)}
+.dtbl td{padding:10px 14px;font-size:13px;border-bottom:1px solid var(--bd);vertical-align:middle}
+.dtbl tr:last-child td{border-bottom:none}
+.dtbl tr:hover td{background:var(--bg3)}
+.td-name{font-weight:700;color:var(--t)}
+.td-price{font-weight:800;color:var(--acc);font-family:monospace}
+.act-btn{width:28px;height:28px;border-radius:6px;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:13px;transition:all .15s}
+.ae{background:var(--bl);color:var(--b)}.ae:hover{background:var(--b);color:#fff}
+.ad{background:var(--rl);color:var(--r)}.ad:hover{background:var(--r);color:#fff}
+.pg{display:flex;align-items:center;gap:6px;margin-top:12px;justify-content:flex-end;font-size:13px;color:var(--t2)}
+.pgb{width:32px;height:32px;border-radius:6px;border:1px solid var(--bd2);background:var(--sf);color:var(--t2);cursor:pointer;font-size:13px;font-weight:700}
+.pgb.active{background:var(--g);color:#fff;border-color:var(--g)}
+
+/* CUSTOMERS */
+.cust-card{background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:16px;margin-bottom:12px}
+.cc-hdr{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.cc-av{width:46px;height:46px;border-radius:12px;background:var(--gl);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;color:var(--g);flex-shrink:0}
+.cc-stats{display:flex;gap:10px;margin-bottom:8px}
+.cc-stat{flex:1;background:var(--bg3);border-radius:8px;padding:10px;text-align:center}
+.cc-stat .csv{font-size:18px;font-weight:900;color:var(--acc)}
+.cc-stat .csl{font-size:11px;color:var(--t2);font-weight:700;margin-top:2px}
+
+/* SETTINGS */
+.set-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.set-card{background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:20px}
+.set-card h3{font-size:14px;font-weight:800;margin-bottom:14px}
+.set-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--bd);font-size:13px}
+.set-row:last-child{border-bottom:none}
+.set-row label{color:var(--t2);font-weight:600}
+.set-row span{font-weight:800;color:var(--t);font-family:monospace}
+.sfi{width:100%;background:var(--bg3);border:1.5px solid var(--bd);border-radius:8px;padding:10px 14px;color:var(--t);font-size:14px;outline:none;margin-bottom:10px;transition:border-color .2s}
+.sfi:focus{border-color:var(--acc)}
+
+/* REPORTS */
+.rep-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px}
+.rep-card{background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:18px}
+.rep-card .rv{font-size:24px;font-weight:900;color:var(--acc)}
+.rep-card .rl{font-size:12px;color:var(--t2);font-weight:600;margin-top:2px}
+.rep-card .ri{font-size:24px;margin-bottom:8px}
+.rep-tcard{background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:16px;margin-bottom:14px}
+.rep-tcard h3{font-size:14px;font-weight:800;margin-bottom:12px}
+
+/* MODAL */
+.mov{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:500;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s}
+.mov.open{opacity:1;pointer-events:all}
+.mbox{background:var(--bg2);border:1px solid var(--bd2);border-radius:16px;padding:28px;width:540px;max-height:88vh;overflow-y:auto;transform:scale(.95);transition:transform .2s}
+.mov.open .mbox{transform:scale(1)}
+.mbox::-webkit-scrollbar{width:4px}
+.mbox::-webkit-scrollbar-thumb{background:var(--bd2);border-radius:2px}
+.mttl{font-size:17px;font-weight:900;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between}
+.mcls{width:28px;height:28px;border-radius:6px;background:var(--sf);border:none;color:var(--t2);cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center}
+.mcls:hover{background:var(--r);color:#fff}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fg{margin-bottom:12px}
+.fl{font-size:11px;font-weight:800;color:var(--t2);text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:6px}
+.fi2{width:100%;background:var(--bg3);border:1.5px solid var(--bd);border-radius:8px;padding:10px 14px;color:var(--t);font-size:14px;font-family:var(--fn);outline:none;transition:border-color .2s}
+.fi2:focus{border-color:var(--acc)}
+.macts{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;padding-top:16px;border-top:1px solid var(--bd)}
+
+/* TOAST */
+.toast{position:fixed;bottom:20px;right:20px;background:var(--sf2);border:1px solid var(--bd2);border-radius:10px;padding:12px 20px;font-size:13px;font-weight:700;z-index:9000;opacity:0;transform:translateY(10px);transition:all .3s;pointer-events:none;max-width:320px}
+.toast.show{opacity:1;transform:translateY(0)}
+.toast.ok{border-color:var(--acc);color:var(--acc)}
+.toast.err{border-color:var(--r);color:var(--r)}
+.toast.info{border-color:var(--b);color:#88aaff}
+</style>
+</head>
+<body>
+
+<!-- FIREBASE SETUP -->
+<div id="fb-setup">
+  <div class="fbs">
+    <h1>Wellcare Admin</h1>
+    <p style="color:var(--t2);font-size:13px;margin-bottom:16px">Pharmacy Management System — Firebase Setup</p>
+    <div style="background:var(--bg3);border-radius:10px;padding:14px;margin-bottom:18px;text-align:left">
+      <div style="font-size:12px;color:var(--t2);line-height:1.9">
+        <b style="color:#00d4aa">One-time setup (5 mins):</b><br>
+        1. Go to <a href="https://console.firebase.google.com" target="_blank" style="color:#00d4aa">console.firebase.google.com</a><br>
+        2. Create project → disable Analytics → Create<br>
+        3. Left sidebar → <b>Realtime Database</b> → Create Database → <b>Test Mode</b> → Enable<br>
+        4. Click ⚙️ gear icon → <b>Project Settings</b> → scroll to <b>Your apps</b><br>
+        5. Click <b>&lt;/&gt;</b> Web icon → Register app (any name) → copy each value below
+      </div>
+    </div>
+    <div style="text-align:left">
+      <label style="font-size:11px;color:#8faabb;font-weight:800;display:block;margin-bottom:4px">API KEY</label>
+      <input class="fbs-inp" id="fb-apiKey" type="text" placeholder="AIzaSy...">
+      <label style="font-size:11px;color:#8faabb;font-weight:800;display:block;margin-bottom:4px">AUTH DOMAIN</label>
+      <input class="fbs-inp" id="fb-authDomain" type="text" placeholder="your-project.firebaseapp.com">
+      <label style="font-size:11px;color:#8faabb;font-weight:800;display:block;margin-bottom:4px">DATABASE URL <span style="color:#e74c3c">★ Required — from Realtime Database page</span></label>
+      <input class="fbs-inp" id="fb-databaseURL" type="text" placeholder="https://your-project-default-rtdb.firebaseio.com">
+      <label style="font-size:11px;color:#8faabb;font-weight:800;display:block;margin-bottom:4px">PROJECT ID</label>
+      <input class="fbs-inp" id="fb-projectId" type="text" placeholder="your-project-id">
+      <label style="font-size:11px;color:#8faabb;font-weight:800;display:block;margin-bottom:4px">APP ID</label>
+      <input class="fbs-inp" id="fb-appId" type="text" placeholder="1:123456789:web:abc123">
+    </div>
+    <div id="fb-err" style="color:#e74c3c;font-size:13px;font-weight:700;margin:8px 0;display:none;padding:8px;background:rgba(231,76,60,.1);border-radius:8px"></div>
+    <button class="fbs-btn" onclick="initFB()">🚀 Connect & Launch Admin</button>
+    <div class="fbs-hint" style="margin-top:10px">Saved once per device. Use same Firebase project as Customer app.</div>
+  </div>
+</div>
+
+<!-- LOGIN -->
+<div id="login-sc">
+  <div class="lcbox">
+    <div class="lc-brand">Wellcare Admin</div>
+    <div class="lc-sub">Pharmacy Management</div>
+    <div style="display:inline-block;background:var(--b);color:#fff;font-size:11px;font-weight:800;padding:4px 14px;border-radius:20px;margin-bottom:20px;letter-spacing:1px">🔐 ADMIN ACCESS ONLY</div>
+    <h2 style="font-size:18px;font-weight:900;margin-bottom:6px">Sign In</h2>
+    <p style="font-size:13px;color:var(--t2);margin-bottom:20px">Enter admin credentials</p>
+    <input class="lc-inp" id="adm-ph" type="text" placeholder="Admin Phone / Username" onkeydown="if(event.key==='Enter')document.getElementById('adm-pw').focus()">
+    <input class="lc-inp" id="adm-pw" type="password" placeholder="Admin Password" onkeydown="if(event.key==='Enter')doLogin()">
+    <button class="lc-btn" onclick="doLogin()">Login to Dashboard</button>
+    <div class="lc-err" id="login-err">❌ Wrong credentials</div>
+    <div class="lc-hint">Default: <b style="color:var(--acc)">03001234567</b> / <b style="color:var(--acc)">wellcare@admin2024</b></div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div class="topbar">
+    <div class="tb-brand"><span class="tb-name">Wellcare</span><span class="tb-tag">ADMIN</span></div>
+    <div class="tb-live"><span class="live-dot"></span>Live Sync Active</div>
+    <span class="tb-clock" id="tb-clock"></span>
+    <div class="tb-notif" onclick="showPage('new-orders')" title="New Orders">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+      <span class="notif-badge" id="notif-badge">0</span>
+    </div>
+    <button class="tb-btn" onclick="exportAll()">📥 Export Data</button>
+    <button class="tb-btn danger" onclick="doLogout()">⏻ Logout</button>
+  </div>
+
+  <div class="layout">
+    <div class="sidebar">
+      <div class="nav-sec">Main</div>
+      <div class="nav-item active" onclick="showPage('dashboard')" id="nav-dashboard"><span class="ni">📊</span>Dashboard</div>
+      <div class="nav-item" onclick="showPage('new-orders')" id="nav-new-orders"><span class="ni">🔔</span>New Orders<span class="nav-badge pulse" id="new-orders-nb" style="display:none">!</span></div>
+      <div class="nav-item" onclick="showPage('all-orders')" id="nav-all-orders"><span class="ni">📦</span>All Orders<span class="nav-badge" id="all-orders-nb">0</span></div>
+      <div class="nav-sec">Inventory</div>
+      <div class="nav-item" onclick="showPage('inventory')" id="nav-inventory"><span class="ni">💊</span>Medicines</div>
+      <div class="nav-sec">People</div>
+      <div class="nav-item" onclick="showPage('customers')" id="nav-customers"><span class="ni">👥</span>Customers</div>
+      <div class="nav-sec">Analytics</div>
+      <div class="nav-item" onclick="showPage('reports')" id="nav-reports"><span class="ni">📈</span>Reports</div>
+      <div class="nav-sec">System</div>
+      <div class="nav-item" onclick="showPage('settings')" id="nav-settings"><span class="ni">⚙️</span>Settings</div>
+      <div class="sb-footer">
+        <div class="sb-info"><strong id="sb-today">0</strong>orders today</div>
+      </div>
+    </div>
+
+    <div class="main">
+
+      <!-- DASHBOARD -->
+      <div class="page active" id="page-dashboard">
+        <div class="ph"><div><h1>📊 Dashboard</h1><p id="dash-date"></p></div><div class="ph-acts"><button class="btn btn-p" onclick="showPage('new-orders')">🔔 New Orders</button></div></div>
+        <div class="pb">
+          <div class="stat-grid" id="stat-grid"></div>
+          <div class="dash-grid">
+            <div class="dpanel"><h3>📦 Recent Orders</h3><div id="recent-list"></div></div>
+            <div class="dpanel"><h3>⏳ Pending — Action Required</h3><div id="pending-list"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- NEW ORDERS (real-time) -->
+      <div class="page" id="page-new-orders">
+        <div class="ph"><div><h1>🔔 New Orders</h1><p>Real-time incoming orders from customers anywhere</p></div>
+        <div class="ph-acts"><button class="btn btn-s btn-sm" onclick="markAllRead()">✓ Mark All Read</button><button class="btn btn-p btn-sm" onclick="buildNewOrders()">🔄 Refresh</button></div></div>
+        <div class="pb" id="new-orders-content"></div>
+      </div>
+
+      <!-- ALL ORDERS -->
+      <div class="page" id="page-all-orders">
+        <div class="ph"><div><h1>📦 All Orders</h1><p id="all-orders-txt"></p></div>
+        <div class="ph-acts"><button class="btn btn-s btn-sm" onclick="exportOrders()">📥 CSV</button><button class="btn btn-p btn-sm" onclick="buildAllOrders()">🔄 Refresh</button></div></div>
+        <div class="pb">
+          <div class="tbar-wrap">
+            <input class="srch" id="ord-srch" placeholder="🔍 Search order, customer, phone…" oninput="buildAllOrders()">
+            <select class="fsel" id="ord-sts" onchange="buildAllOrders()">
+              <option value="">All Status</option>
+              <option value="pending">Pending</option><option value="confirmed">Confirmed</option>
+              <option value="dispatched">Dispatched</option><option value="delivered">Delivered</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
+          </div>
+          <div id="all-orders-list"></div>
+        </div>
+      </div>
+
+      <!-- INVENTORY -->
+      <div class="page" id="page-inventory">
+        <div class="ph"><div><h1>💊 Medicine Inventory</h1><p id="inv-txt"></p></div>
+        <div class="ph-acts"><button class="btn btn-s btn-sm" onclick="exportInventory()">📥 CSV</button><button class="btn btn-p btn-sm" onclick="openAddMed()">+ Add Medicine</button></div></div>
+        <div class="pb">
+          <div class="tbar-wrap">
+            <input class="srch" id="inv-srch" placeholder="🔍 Search medicines…" oninput="buildInventory()">
+            <select class="fsel" id="inv-cat" onchange="buildInventory()">
+              <option value="">All Categories</option>
+              <option value="painkillers">Pain Relief</option><option value="cardiac">Cardiovascular</option>
+              <option value="diabetes">Diabetes</option><option value="antibiotics">Antibiotic</option>
+              <option value="gastro">Gastrointestinal</option><option value="respiratory">Respiratory</option>
+              <option value="allergy">Allergy</option><option value="vitamins">Supplements</option>
+              <option value="skincare">Skincare</option><option value="baby">Baby Care</option>
+              <option value="diapers">Diapers</option><option value="milk">Milk Formula</option>
+              <option value="sexual">Sexual Health</option>
+            </select>
+            <span id="inv-count-txt" style="font-size:12px;color:var(--t3);margin-left:auto"></span>
+          </div>
+          <div class="tw"><table class="dtbl">
+            <thead><tr><th>#</th><th>Medicine</th><th>Strength</th><th>Form</th><th>Category</th><th>Pack</th><th>Price (Rs.)</th><th>Rx</th><th>Actions</th></tr></thead>
+            <tbody id="inv-tbody"></tbody>
+          </table></div>
+          <div class="pg" id="inv-pg"></div>
+        </div>
+      </div>
+
+      <!-- CUSTOMERS -->
+      <div class="page" id="page-customers">
+        <div class="ph"><div><h1>👥 Customers</h1><p id="cust-txt"></p></div>
+        <div class="ph-acts"><button class="btn btn-s btn-sm" onclick="exportCustomers()">📥 CSV</button></div></div>
+        <div class="pb">
+          <div class="tbar-wrap"><input class="srch" id="cust-srch" placeholder="🔍 Search customers…" oninput="buildCustomers()"></div>
+          <div id="cust-list"></div>
+        </div>
+      </div>
+
+      <!-- REPORTS -->
+      <div class="page" id="page-reports">
+        <div class="ph"><div><h1>📈 Reports & Analytics</h1></div><div class="ph-acts"><button class="btn btn-s btn-sm" onclick="buildReports()">🔄 Refresh</button></div></div>
+        <div class="pb">
+          <div class="rep-grid" id="rep-stats"></div>
+          <div class="rep-tcard"><h3>💊 Top Selling Medicines</h3><table class="dtbl"><thead><tr><th>Medicine</th><th>Qty Sold</th><th>Revenue</th></tr></thead><tbody id="top-meds"></tbody></table></div>
+          <div class="rep-tcard"><h3>📅 Sales by Category</h3><table class="dtbl"><thead><tr><th>Category</th><th>Items</th><th>Revenue</th></tr></thead><tbody id="cat-sales"></tbody></table></div>
+          <div class="rep-tcard"><h3>📅 Daily Sales — Last 7 Days</h3><table class="dtbl"><thead><tr><th>Date</th><th>Orders</th><th>Revenue</th></tr></thead><tbody id="daily-sales"></tbody></table></div>
+        </div>
+      </div>
+
+      <!-- SETTINGS -->
+      <div class="page" id="page-settings">
+        <div class="ph"><div><h1>⚙️ Settings</h1></div></div>
+        <div class="pb">
+          <div class="set-grid">
+            <div class="set-card">
+              <h3>🏥 Pharmacy Info</h3>
+              <div class="fg"><label class="fl">Pharmacy Name</label><input class="sfi" id="set-name" value="Wellcare Pharmacy"></div>
+              <div class="fg"><label class="fl">Address</label><input class="sfi" id="set-addr" placeholder="Enter address"></div>
+              <div class="fg"><label class="fl">Phone</label><input class="sfi" id="set-phone" value="0325-7343002"></div>
+              <div class="fg"><label class="fl">Receipt Footer</label><input class="sfi" id="set-footer" value="Always There To Care — Thank You!"></div>
+              <button class="btn btn-p" onclick="saveSettings()">💾 Save Settings</button>
+            </div>
+            <div class="set-card">
+              <h3>🔐 Admin Credentials</h3>
+              <div class="fg"><label class="fl">Admin Phone / Username</label><input class="sfi" id="set-ph" placeholder="Admin phone"></div>
+              <div class="fg"><label class="fl">New Password</label><input class="sfi" id="set-pw" type="password" placeholder="Min 6 characters"></div>
+              <button class="btn btn-p" onclick="saveCreds()" style="margin-bottom:14px">🔐 Update Credentials</button>
+              <div style="padding-top:14px;border-top:1px solid var(--bd)">
+                <div class="set-row"><label>Firebase Status</label><span style="color:var(--acc)">● Connected</span></div>
+                <div class="set-row"><label>Total Medicines</label><span id="set-med">-</span></div>
+                <div class="set-row"><label>Total Orders</label><span id="set-ord">-</span></div>
+                <div class="set-row"><label>Total Customers</label><span id="set-cust">-</span></div>
+              </div>
+            </div>
+            <div class="set-card">
+              <h3>💾 Data Management</h3>
+              <button class="btn btn-p" style="width:100%;margin-bottom:10px" onclick="exportAll()">📦 Export Full Backup (JSON)</button>
+              <input type="file" id="restore-file" accept=".json" style="display:none" onchange="restoreData(event)">
+              <button class="btn btn-s" style="width:100%;margin-bottom:10px" onclick="document.getElementById('restore-file').click()">📂 Import Backup</button>
+              <button class="btn btn-s" style="width:100%;margin-bottom:10px;color:var(--gold);border-color:var(--gold)" onclick="if(confirm('Reset Firebase config? You will need to re-enter your Firebase details.')){localStorage.removeItem('wc_fb_config');location.reload()}">🔁 Reset Firebase Config</button>
+              <button class="btn btn-s" style="width:100%;color:var(--r);border-color:var(--r)" onclick="if(confirm('Clear all orders?'))clearOrders()">🗑️ Clear Orders</button>
+            </div>
+            <div class="set-card">
+              <h3>📊 Quick Stats</h3>
+              <div id="quick-stats"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ADD/EDIT MEDICINE MODAL -->
+<div class="mov" id="med-modal" onclick="if(event.target===this)closeMedModal()">
+  <div class="mbox">
+    <div class="mttl"><span id="med-modal-ttl">Add Medicine</span><button class="mcls" onclick="closeMedModal()">✕</button></div>
+    <input type="hidden" id="med-eid">
+    <div class="frow">
+      <div class="fg"><label class="fl">Name *</label><input class="fi2" id="m-name" placeholder="e.g. Panadol"></div>
+      <div class="fg"><label class="fl">Brand</label><input class="fi2" id="m-brand" placeholder="e.g. GSK"></div>
+    </div>
+    <div class="frow">
+      <div class="fg"><label class="fl">Price (Rs.) *</label><input class="fi2" id="m-price" type="number" min="0" step="0.01" placeholder="0.00"></div>
+      <div class="fg"><label class="fl">Category</label>
+        <select class="fi2" id="m-cat">
+          <option value="painkillers">Pain Relief</option><option value="cardiac">Cardiovascular</option>
+          <option value="diabetes">Diabetes</option><option value="antibiotics">Antibiotic</option>
+          <option value="gastro">Gastrointestinal</option><option value="respiratory">Respiratory</option>
+          <option value="allergy">Allergy</option><option value="vitamins">Supplements</option>
+          <option value="skincare">Skincare</option><option value="baby">Baby Care</option>
+          <option value="diapers">Diapers</option><option value="milk">Milk Formula</option>
+          <option value="sexual">Sexual Health</option>
+        </select>
+      </div>
+    </div>
+    <div class="frow">
+      <div class="fg"><label class="fl">Strength</label><input class="fi2" id="m-str" placeholder="e.g. 500mg"></div>
+      <div class="fg"><label class="fl">Form</label>
+        <select class="fi2" id="m-form">
+          <option>Tablet</option><option>Capsule</option><option>Syrup</option><option>Injection</option>
+          <option>Cream</option><option>Ointment</option><option>Inhaler</option><option>Powder</option>
+          <option>Gel</option><option>Drop</option><option>Diaper</option><option>Condom</option><option>Sachet</option>
+        </select>
+      </div>
+    </div>
+    <div class="frow">
+      <div class="fg"><label class="fl">Pack / Unit</label><input class="fi2" id="m-pack" placeholder="e.g. 10 tablets"></div>
+      <div class="fg"><label class="fl">Emoji</label><input class="fi2" id="m-emoji" placeholder="💊" maxlength="4"></div>
+    </div>
+    <div class="fg"><label class="fl">Image URL (optional)</label><input class="fi2" id="m-img" placeholder="https://…"></div>
+    <div class="fg"><label class="fl">Description</label><textarea class="fi2" id="m-desc" rows="2" placeholder="Product description…" style="resize:vertical"></textarea></div>
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
+      <label class="fl" style="margin-bottom:0">Requires Prescription (Rx)</label>
+      <input type="checkbox" id="m-rx" style="width:18px;height:18px;accent-color:var(--acc)">
+    </div>
+    <div class="macts">
+      <button class="btn btn-s" onclick="closeMedModal()">Cancel</button>
+      <button class="btn btn-p" onclick="saveMed()">💾 Save Medicine</button>
+    </div>
+  </div>
+</div>
+
+<!-- NEW ORDER POPUP -->
+<div class="order-popup" id="order-popup">
+  <div class="op-head">
+    <div class="op-ico">🛒</div>
+    <div><div class="op-ttl">🔔 New Order!</div><div class="op-sub" id="op-sub">From customer</div></div>
+    <button onclick="closePopup()" style="margin-left:auto;background:var(--sf2);border:none;color:var(--t2);width:26px;height:26px;border-radius:6px;cursor:pointer;font-size:14px">✕</button>
+  </div>
+  <div class="op-body" id="op-body"></div>
+  <div class="op-acts">
+    <button class="op-btn" style="background:var(--sf2);color:var(--t2)" onclick="closePopup()">Dismiss</button>
+    <button class="op-btn" style="background:var(--g);color:#fff" onclick="closePopup();showPage('new-orders')">View Order →</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════
+//  FIREBASE INIT
+// ═══════════════════════════════════════
+let fbDB = null;
+let ADMIN_CREDS = JSON.parse(localStorage.getItem('wc_admin_creds')||'null') || {phone:'03001234567',pass:'wellcare@admin2024'};
+let SETTINGS = JSON.parse(localStorage.getItem('wc_settings')||'{"name":"Wellcare Pharmacy","addr":"","phone":"0325-7343002","footer":"Always There To Care — Thank You!"}');
+
+// Check saved config
+const savedCfg = localStorage.getItem('wc_fb_config');
+if (savedCfg) {
+  document.getElementById('fb-setup').style.display = 'none';
+  connectFirebase(JSON.parse(savedCfg));
+}
+
+function initFB() {
+  const apiKey      = document.getElementById('fb-apiKey').value.trim();
+  const authDomain  = document.getElementById('fb-authDomain').value.trim();
+  const databaseURL = document.getElementById('fb-databaseURL').value.trim();
+  const projectId   = document.getElementById('fb-projectId').value.trim();
+  const appId       = document.getElementById('fb-appId').value.trim();
+  const errEl       = document.getElementById('fb-err');
+
+  if (!apiKey)      { errEl.textContent='❌ API Key is required'; errEl.style.display='block'; return; }
+  if (!databaseURL) { errEl.textContent='❌ Database URL is required — find it in Realtime Database section'; errEl.style.display='block'; return; }
+  if (!databaseURL.includes('firebaseio.com') && !databaseURL.includes('firebasedatabase.app')) {
+    errEl.textContent='❌ Database URL must end with .firebaseio.com or .firebasedatabase.app';
+    errEl.style.display='block'; return;
+  }
+  errEl.style.display='none';
+
+  const cfg = {
+    apiKey,
+    authDomain:  authDomain  || projectId+'.firebaseapp.com',
+    databaseURL: databaseURL.replace(/\/$/, ''),
+    projectId:   projectId   || authDomain.replace('.firebaseapp.com',''),
+    appId:       appId       || '',
+  };
+
+  localStorage.setItem('wc_fb_config', JSON.stringify(cfg));
+  document.getElementById('fb-setup').style.display = 'none';
+  connectFirebase(cfg);
+}
+
+function connectFirebase(cfg) {
+  try {
+    if (!firebase.apps.length) firebase.initializeApp(cfg);
+    fbDB = firebase.database();
+    // Show login
+    document.getElementById('login-sc').style.display = 'flex';
+  } catch(e) {
+    alert('❌ Firebase connection failed. Check your config.\n\n'+e.message);
+    document.getElementById('fb-setup').style.display = 'flex';
+  }
+}
+
+// ═══════════════════════════════════════
+//  LOGIN
+// ═══════════════════════════════════════
+function doLogin() {
+  const ph = document.getElementById('adm-ph').value.trim();
+  const pw = document.getElementById('adm-pw').value;
+  if (ph === ADMIN_CREDS.phone && pw === ADMIN_CREDS.pass) {
+    localStorage.setItem('wc_adm_session','1');
+    document.getElementById('login-sc').style.display = 'none';
+    document.getElementById('app').style.display = 'flex';
+    document.getElementById('app').style.flexDirection = 'column';
+    initApp();
+  } else {
+    const err = document.getElementById('login-err');
+    err.style.display = 'block';
+    setTimeout(()=>err.style.display='none',3000);
+  }
+}
+function doLogout() {
+  if (!confirm('Logout?')) return;
+  localStorage.removeItem('wc_adm_session');
+  location.reload();
+}
+document.addEventListener('DOMContentLoaded', () => {
+  if (savedCfg && localStorage.getItem('wc_adm_session')==='1') {
+    document.getElementById('login-sc').style.display = 'none';
+    document.getElementById('app').style.display = 'flex';
+    document.getElementById('app').style.flexDirection = 'column';
+    connectFirebase(JSON.parse(savedCfg));
+    setTimeout(initApp, 500);
+  }
+  document.getElementById('adm-pw')?.addEventListener('keydown', e=>{if(e.key==='Enter')doLogin();});
+});
+
+// ═══════════════════════════════════════
+//  INIT & REAL-TIME LISTENERS
+// ═══════════════════════════════════════
+let ALL_ORDERS = [];
+let ALL_MEDS = [];
+let ALL_CUSTS = [];
+let seenNotifs = new Set(JSON.parse(localStorage.getItem('wc_seen_notifs')||'[]'));
+let popupTimer = null;
+
+function initApp() {
+  updateClock();
+  setInterval(updateClock, 1000);
+  document.getElementById('dash-date').textContent = new Date().toLocaleDateString('en-PK',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+
+  if (!fbDB) return;
+
+  // ── LISTEN TO ORDERS (real-time) ──
+  fbDB.ref('orders').on('value', snap => {
+    const data = snap.val();
+    ALL_ORDERS = data ? Object.values(data).sort((a,b)=>new Date(b.timestamp)-new Date(a.timestamp)) : [];
+    updateBadges();
+    buildDashboard();
+    if (document.getElementById('page-all-orders').classList.contains('active')) buildAllOrders();
+    if (document.getElementById('page-new-orders').classList.contains('active')) buildNewOrders();
+  });
+
+  // ── LISTEN TO NEW ORDER NOTIFICATIONS (real-time) ──
+  fbDB.ref('admin_notifications').on('child_added', snap => {
+    const n = snap.val();
+    if (n && !seenNotifs.has(snap.key)) {
+      // Show popup notification
+      showOrderPopup(n);
+      updateBadges();
+    }
+  });
+
+  // ── LISTEN TO MEDICINES ──
+  fbDB.ref('medicines').on('value', snap => {
+    const data = snap.val();
+    ALL_MEDS = data ? Object.values(data) : [];
+    if (document.getElementById('page-inventory').classList.contains('active')) buildInventory();
+    updateSettingsStats();
+  });
+
+  // ── LISTEN TO CUSTOMERS ──
+  fbDB.ref('customers').on('value', snap => {
+    const data = snap.val();
+    ALL_CUSTS = data ? Object.values(data) : [];
+    if (document.getElementById('page-customers').classList.contains('active')) buildCustomers();
+    updateSettingsStats();
+  });
+
+  buildDashboard();
+  buildSettingsPage();
+}
+
+function updateClock() { document.getElementById('tb-clock').textContent = new Date().toLocaleTimeString('en-PK',{hour:'2-digit',minute:'2-digit',second:'2-digit'}); }
+
+function updateBadges() {
+  const newOnes = getNewOrders();
+  document.getElementById('all-orders-nb').textContent = ALL_ORDERS.length;
+  if (newOnes.length > 0) {
+    document.getElementById('new-orders-nb').style.display = 'flex';
+    document.getElementById('notif-badge').style.display = 'flex';
+    document.getElementById('notif-badge').textContent = newOnes.length;
+    document.title = '🔔 ('+newOnes.length+') New Order — Wellcare Admin';
+  } else {
+    document.getElementById('new-orders-nb').style.display = 'none';
+    document.getElementById('notif-badge').style.display = 'none';
+    document.title = 'Wellcare Admin — Dashboard';
+  }
+  const today = new Date().toDateString();
+  document.getElementById('sb-today').textContent = ALL_ORDERS.filter(o=>new Date(o.timestamp).toDateString()===today).length;
+}
+
+function getNewOrders() {
+  return ALL_ORDERS.filter(o => !seenNotifs.has(o.id));
+}
+
+function showOrderPopup(n) {
+  document.getElementById('op-sub').textContent = '#'+(n.orderId||'')+'  —  '+(n.customerName||'Customer');
+  document.getElementById('op-body').innerHTML = `
+    <b>👤 ${n.customerName||'Guest'}</b> · ${n.phone||''}<br>
+    📍 ${n.area||'Bahawalpur'}<br>
+    💊 ${n.itemCount||0} item(s)<br>
+    💰 <b style="color:var(--acc)">Rs.${(n.total||0).toLocaleString()}</b> · Cash on Delivery`;
+  const popup = document.getElementById('order-popup');
+  popup.classList.add('show');
+  clearTimeout(popupTimer);
+  popupTimer = setTimeout(() => popup.classList.remove('show'), 10000);
+  // Flash title
+  let flash = 0;
+  const flashInt = setInterval(() => {
+    document.title = flash % 2 === 0 ? '🔔 NEW ORDER! — Wellcare Admin' : 'Wellcare Admin — Dashboard';
+    if (flash++ > 10) { clearInterval(flashInt); }
+  }, 500);
+  showToast('🛒 New order from '+n.customerName+'! Rs.'+(n.total||0).toLocaleString(),'info');
+}
+function closePopup() { document.getElementById('order-popup').classList.remove('show'); }
+
+function markAllRead() {
+  ALL_ORDERS.forEach(o => seenNotifs.add(o.id));
+  // Also mark notifications as read in Firebase
+  if (fbDB) fbDB.ref('admin_notifications').once('value').then(snap=>{
+    if(snap.val()) Object.keys(snap.val()).forEach(k=>fbDB.ref('admin_notifications/'+k+'/read').set(true));
+  });
+  localStorage.setItem('wc_seen_notifs', JSON.stringify([...seenNotifs]));
+  updateBadges();
+  buildNewOrders();
+  showToast('✅ All marked as read','ok');
+}
+
+// ═══════════════════════════════════════
+//  NAVIGATION
+// ═══════════════════════════════════════
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  document.getElementById('nav-'+name)?.classList.add('active');
+  if(name==='new-orders') buildNewOrders();
+  if(name==='all-orders') buildAllOrders();
+  if(name==='inventory') buildInventory();
+  if(name==='customers') buildCustomers();
+  if(name==='reports') buildReports();
+  if(name==='settings') buildSettingsPage();
+  if(name==='dashboard') buildDashboard();
+}
+
+// ═══════════════════════════════════════
+//  DASHBOARD
+// ═══════════════════════════════════════
+function buildDashboard() {
+  const today = new Date().toDateString();
+  const todayOs = ALL_ORDERS.filter(o=>new Date(o.timestamp).toDateString()===today);
+  const todayRev = todayOs.reduce((a,o)=>a+(o.total||0),0);
+  const totalRev = ALL_ORDERS.reduce((a,o)=>a+(o.total||0),0);
+  const pending = ALL_ORDERS.filter(o=>o.status==='pending');
+  document.getElementById('stat-grid').innerHTML=[
+    {i:'💰',v:'Rs.'+todayRev.toLocaleString(),l:"Today's Revenue",s:todayOs.length+' sales today'},
+    {i:'📦',v:ALL_ORDERS.length,l:'Total Orders',s:'Rs.'+totalRev.toLocaleString()+' lifetime'},
+    {i:'⏳',v:pending.length,l:'Pending Orders',s:'Need action now'},
+    {i:'👥',v:ALL_CUSTS.length,l:'Customers',s:'Registered'},
+  ].map(s=>`<div class="stat-card"><div class="si">${s.i}</div><div class="sv">${s.v}</div><div class="sl">${s.l}</div><div class="ss">${s.s}</div></div>`).join('');
+
+  document.getElementById('recent-list').innerHTML = ALL_ORDERS.slice(0,6).map(o=>`
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--bd);font-size:13px">
+      <div><div style="font-weight:700;font-family:monospace;font-size:11px;color:var(--acc)">#${o.id}</div><div style="font-size:12px;color:var(--t2);margin-top:2px">${o.customerName||'Guest'} · ${o.area||''}</div></div>
+      <div style="text-align:right"><div style="font-weight:800;color:var(--acc)">Rs.${(o.total||0).toLocaleString()}</div><div class="sbadge s-${o.status}" style="margin-top:4px;display:inline-block">${cap(o.status)}</div></div>
+    </div>`).join('') || '<div style="color:var(--t3);text-align:center;padding:20px">No orders yet</div>';
+
+  document.getElementById('pending-list').innerHTML = pending.slice(0,5).map(o=>`
+    <div style="background:var(--bg3);border-radius:10px;padding:10px;margin-bottom:8px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+        <span style="font-weight:800;font-size:13px;color:var(--acc)">#${o.id}</span>
+        <span style="font-size:11px;color:var(--gold);font-weight:900">⏳ Pending</span>
+      </div>
+      <div style="font-size:12px;color:var(--t2);margin-bottom:4px">${o.customerName||'Guest'} · ${o.phone||''}</div>
+      <div style="font-size:12px;color:var(--t2);margin-bottom:8px">📍 ${o.area||'Bahawalpur'} | Rs.${(o.total||0).toLocaleString()} | ${(o.items||[]).length} item(s)</div>
+      <div style="display:flex;gap:6px">
+        <button class="btn btn-p btn-sm" style="flex:1" onclick="updateStatus('${o.id}','confirmed');buildDashboard()">✅ Confirm</button>
+        <button class="btn btn-s btn-sm" style="flex:1;color:var(--r)" onclick="updateStatus('${o.id}','cancelled');buildDashboard()">✕ Cancel</button>
+      </div>
+    </div>`).join('') || '<div style="color:var(--acc);text-align:center;padding:20px;font-size:13px;font-weight:700">✅ No pending orders!</div>';
+}
+
+// ═══════════════════════════════════════
+//  NEW ORDERS PAGE
+// ═══════════════════════════════════════
+function buildNewOrders() {
+  const newOnes = getNewOrders();
+  const el = document.getElementById('new-orders-content');
+  if (!newOnes.length) {
+    el.innerHTML = '<div style="text-align:center;padding:80px;color:var(--t3);font-size:15px;font-weight:700">🔔 No new orders. All caught up!</div>';
+    return;
+  }
+  el.innerHTML = '<div style="font-size:14px;font-weight:800;color:var(--acc);margin-bottom:16px">'+newOnes.length+' new order(s) waiting for your action</div>'+newOnes.map(o=>orderCard(o,true)).join('');
+}
+
+// ═══════════════════════════════════════
+//  ALL ORDERS PAGE
+// ═══════════════════════════════════════
+function buildAllOrders() {
+  const q = (document.getElementById('ord-srch')?.value||'').toLowerCase();
+  const sf = document.getElementById('ord-sts')?.value||'';
+  let list = ALL_ORDERS.filter(o=>{
+    const qOk = !q||(o.id+o.customerName+o.phone+o.area+o.address).toLowerCase().includes(q);
+    const sOk = !sf||o.status===sf;
+    return qOk&&sOk;
+  });
+  document.getElementById('all-orders-txt').textContent = list.length+' orders';
+  document.getElementById('all-orders-list').innerHTML = list.length
+    ? list.map(o=>orderCard(o,false)).join('')
+    : '<div style="text-align:center;padding:60px;color:var(--t3);font-size:15px;font-weight:700">📦 No orders found</div>';
+}
+
+function orderCard(o, isNew=false) {
+  const items = o.itemDetails || [];
+  const fallback = (o.items||[]).map(i=>`<div style="font-size:13px;color:var(--t2);padding:4px 0;border-bottom:1px dashed var(--bd)">💊 ${i}</div>`).join('');
+  const itemsHtml = items.length ? items.map(it=>`
+    <div class="ofc-item">
+      <div class="ofc-item-img">${it.img?`<img src="${it.img}" alt="${it.name}" onerror="this.outerHTML='<span style=font-size:18px>${it.emoji||'💊'}</span>'">`:`<span style="font-size:18px">${it.emoji||'💊'}</span>`}</div>
+      <div class="ofc-item-info"><h5>${it.name}${it.strength?' '+it.strength:''}</h5><p>${it.brand||''} · ${it.unit||''}</p></div>
+      <div class="ofc-item-right"><div class="ofc-item-qty">×${it.qty}</div><div class="ofc-item-price">Rs.${(it.price*it.qty).toLocaleString()}</div></div>
+    </div>`).join('') : fallback;
+
+  const isUnread = !seenNotifs.has(o.id);
+  return `<div class="order-full-card ${isNew||isUnread?'new-order':''}">
+    <div class="ofc-hdr">
+      <div>
+        <div class="ofc-id">#${o.id}${isUnread?'<span class="new-badge">NEW</span>':''}</div>
+        <div class="ofc-dt">${o.date||''}</div>
+      </div>
+      <div class="sbadge s-${o.status}">${cap(o.status)}</div>
+    </div>
+    <div class="ofc-grid">
+      <div class="ofc-box"><label>👤 Customer</label><div class="val"><b>${o.customerName||'Guest'}</b><br>${o.phone||'No phone'}<br><span style="color:var(--t3);font-size:11px">${o.email||''}</span></div></div>
+      <div class="ofc-box"><label>📍 Delivery Address</label><div class="val">${o.area||'Bahawalpur'}<br>${o.address||''}${o.note?`<br><span style="color:var(--gold);font-size:11px">📝 ${o.note}</span>`:''}</div></div>
+    </div>
+    <div class="ofc-items-title">💊 Ordered Items (${(items.length||o.items?.length||0)} item${(items.length||o.items?.length||0)!==1?'s':''})</div>
+    ${itemsHtml}
+    <div class="ofc-foot">
+      <div>
+        <div style="font-size:11px;color:var(--t2);font-weight:700">💵 Cash on Delivery</div>
+        <div class="ofc-total">Rs.${(o.total||0).toLocaleString()}</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        ${isUnread?`<button class="btn btn-s btn-sm" onclick="markRead('${o.id}')">✓ Read</button>`:''}
+        <select class="sts-sel" onchange="updateStatus('${o.id}',this.value)" title="Update status">
+          <option value="pending" ${o.status==='pending'?'selected':''}>Pending</option>
+          <option value="confirmed" ${o.status==='confirmed'?'selected':''}>Confirmed</option>
+          <option value="dispatched" ${o.status==='dispatched'?'selected':''}>Dispatched</option>
+          <option value="delivered" ${o.status==='delivered'?'selected':''}>Delivered</option>
+          <option value="cancelled" ${o.status==='cancelled'?'selected':''}>Cancelled</option>
+        </select>
+      </div>
+    </div>
+  </div>`;
+}
+
+function markRead(id) {
+  seenNotifs.add(id);
+  localStorage.setItem('wc_seen_notifs', JSON.stringify([...seenNotifs]));
+  updateBadges();
+  buildNewOrders();
+}
+
+// ═══════════════════════════════════════
+//  UPDATE ORDER STATUS (writes to Firebase → customer app gets real-time update)
+// ═══════════════════════════════════════
+async function updateStatus(id, status) {
+  if (!fbDB) return showToast('❌ Not connected to Firebase','err');
+  try {
+    await fbDB.ref('orders/'+id+'/status').set(status);
+    showToast('✅ Order #'+id+' → '+cap(status),'ok');
+    buildDashboard(); updateBadges();
+  } catch(e) {
+    showToast('❌ Failed to update status','err');
+  }
+}
+
+// ═══════════════════════════════════════
+//  INVENTORY (reads/writes to Firebase)
+// ═══════════════════════════════════════
+let invPage = 1;
+const INV_PS = 15;
+
+function buildInventory() {
+  const q = (document.getElementById('inv-srch')?.value||'').toLowerCase();
+  const cat = document.getElementById('inv-cat')?.value||'';
+  let filtered = ALL_MEDS.filter(m=>{
+    const qOk = !q||(m.name+' '+m.strength+' '+m.brand+' '+m.cat).toLowerCase().includes(q);
+    const cOk = !cat||m.cat===cat;
+    return qOk&&cOk;
+  });
+  document.getElementById('inv-txt').textContent = ALL_MEDS.length+' medicines · '+filtered.length+' shown';
+  document.getElementById('inv-count-txt').textContent = filtered.length+' of '+ALL_MEDS.length;
+  const page = filtered.slice((invPage-1)*INV_PS, invPage*INV_PS);
+  document.getElementById('inv-tbody').innerHTML = page.map((m,i)=>`<tr>
+    <td style="color:var(--t3);font-size:11px">${(invPage-1)*INV_PS+i+1}</td>
+    <td><div class="td-name">${m.name}${m.rx?' <span style="font-size:9px;background:var(--b);color:#fff;padding:1px 5px;border-radius:4px">Rx</span>':''}</div></td>
+    <td style="font-family:monospace;font-size:12px;color:var(--t2)">${m.strength||'—'}</td>
+    <td style="font-size:12px;color:var(--t2)">${m.form}</td>
+    <td><span style="background:var(--bg3);color:var(--t2);padding:3px 8px;border-radius:8px;font-size:12px;font-weight:700">${m.cat}</span></td>
+    <td style="font-size:12px;color:var(--t2)">${m.unit||'—'}</td>
+    <td class="td-price">Rs.${(m.price||0).toFixed(2)}</td>
+    <td style="font-size:12px;color:${m.rx?'#ffaa77':'var(--acc)'};font-weight:800">${m.rx?'Yes':'No'}</td>
+    <td><div style="display:flex;gap:5px">
+      <button class="act-btn ae" onclick="openEditMed('${m.id}')" title="Edit">✏️</button>
+      <button class="act-btn ad" onclick="deleteMed('${m.id}')" title="Delete">🗑️</button>
+    </div></td>
+  </tr>`).join('') || '<tr><td colspan="9" style="text-align:center;color:var(--t3);padding:30px">No medicines found</td></tr>';
+  const total = Math.ceil(filtered.length/INV_PS);
+  let pg='';
+  if(invPage>1) pg+=`<button class="pgb" onclick="invPage=${invPage-1};buildInventory()">‹</button>`;
+  for(let i=1;i<=Math.min(total,8);i++) pg+=`<button class="pgb ${i===invPage?'active':''}" onclick="invPage=${i};buildInventory()">${i}</button>`;
+  if(invPage<total) pg+=`<button class="pgb" onclick="invPage=${invPage+1};buildInventory()">›</button>`;
+  document.getElementById('inv-pg').innerHTML=pg;
+}
+
+function openAddMed() {
+  document.getElementById('med-modal-ttl').textContent='➕ Add Medicine';
+  document.getElementById('med-eid').value='';
+  ['m-name','m-brand','m-str','m-pack','m-desc','m-img'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('m-price').value='';
+  document.getElementById('m-emoji').value='💊';
+  document.getElementById('m-cat').value='painkillers';
+  document.getElementById('m-form').value='Tablet';
+  document.getElementById('m-rx').checked=false;
+  document.getElementById('med-modal').classList.add('open');
+}
+
+function openEditMed(id) {
+  const m = ALL_MEDS.find(x=>String(x.id)===String(id)); if(!m) return;
+  document.getElementById('med-modal-ttl').textContent='✏️ Edit Medicine';
+  document.getElementById('med-eid').value=id;
+  document.getElementById('m-name').value=m.name;
+  document.getElementById('m-brand').value=m.brand||'';
+  document.getElementById('m-str').value=m.strength||'';
+  document.getElementById('m-pack').value=m.unit||'';
+  document.getElementById('m-price').value=m.price;
+  document.getElementById('m-cat').value=m.cat;
+  document.getElementById('m-form').value=m.form;
+  document.getElementById('m-emoji').value=m.emoji||'💊';
+  document.getElementById('m-img').value=m.img||'';
+  document.getElementById('m-desc').value=m.desc||'';
+  document.getElementById('m-rx').checked=m.rx;
+  document.getElementById('med-modal').classList.add('open');
+}
+
+function closeMedModal() { document.getElementById('med-modal').classList.remove('open'); }
+
+async function saveMed() {
+  const name = document.getElementById('m-name').value.trim();
+  const price = parseFloat(document.getElementById('m-price').value);
+  if(!name) return showToast('⚠️ Name required','err');
+  if(isNaN(price)||price<0) return showToast('⚠️ Valid price required','err');
+  const data = {
+    name, brand:document.getElementById('m-brand').value.trim()||'Generic',
+    price, cat:document.getElementById('m-cat').value,
+    emoji:document.getElementById('m-emoji').value||'💊',
+    img:document.getElementById('m-img').value.trim()||null,
+    unit:document.getElementById('m-pack').value.trim()||'1 piece',
+    strength:document.getElementById('m-str').value.trim()||'',
+    form:document.getElementById('m-form').value,
+    desc:document.getElementById('m-desc').value.trim(),
+    rx:document.getElementById('m-rx').checked,
+    rating:4.0, reviews:0,
+  };
+  const eid = document.getElementById('med-eid').value;
+  try {
+    if (eid) {
+      data.id = eid;
+      await fbDB.ref('medicines/'+eid).update(data);
+      showToast('✅ Medicine updated','ok');
+    } else {
+      const newId = Date.now();
+      data.id = newId;
+      await fbDB.ref('medicines/'+newId).set(data);
+      showToast('✅ Medicine added','ok');
+    }
+    closeMedModal();
+  } catch(e) { showToast('❌ Save failed: '+e.message,'err'); }
+}
+
+async function deleteMed(id) {
+  const m = ALL_MEDS.find(x=>String(x.id)===String(id));
+  if(!m||!confirm('Delete '+m.name+'?')) return;
+  try {
+    await fbDB.ref('medicines/'+id).remove();
+    showToast('🗑️ Deleted','ok');
+  } catch(e) { showToast('❌ Delete failed','err'); }
+}
+
+// ═══════════════════════════════════════
+//  CUSTOMERS
+// ═══════════════════════════════════════
+function buildCustomers() {
+  const q = (document.getElementById('cust-srch')?.value||'').toLowerCase();
+  const custs = ALL_CUSTS.filter(c=>!q||(c.fn+' '+c.ln+' '+c.phone+' '+c.email).toLowerCase().includes(q));
+  document.getElementById('cust-txt').textContent = ALL_CUSTS.length+' total customers';
+  const el = document.getElementById('cust-list');
+  if(!custs.length){ el.innerHTML='<div style="text-align:center;padding:60px;color:var(--t3);font-weight:700">👥 No customers yet</div>'; return; }
+  el.innerHTML = custs.map(c=>{
+    const orders = ALL_ORDERS.filter(o=>o.userId===c.id||o.phone===c.phone);
+    const spent = orders.reduce((a,o)=>a+(o.total||0),0);
+    return `<div class="cust-card">
+      <div class="cc-hdr">
+        <div class="cc-av">${((c.fn||'?')[0]).toUpperCase()}</div>
+        <div><div style="font-size:15px;font-weight:800">${c.fn||''} ${c.ln||''}</div><div style="font-size:12px;color:var(--t2);font-weight:600;margin-top:2px">${c.phone||''} · ${c.email||''}</div></div>
+        <div style="margin-left:auto;font-size:11px;color:var(--t3)">Joined ${new Date(c.joined).toLocaleDateString()}</div>
+      </div>
+      <div class="cc-stats">
+        <div class="cc-stat"><div class="csv">${orders.length}</div><div class="csl">Orders</div></div>
+        <div class="cc-stat"><div class="csv" style="font-size:15px">Rs.${spent.toLocaleString()}</div><div class="csl">Total Spent</div></div>
+        <div class="cc-stat"><div class="csv">${orders.filter(o=>o.status==='delivered').length}</div><div class="csl">Delivered</div></div>
+        <div class="cc-stat"><div class="csv">${orders.filter(o=>o.status==='pending').length}</div><div class="csl">Pending</div></div>
+      </div>
+      ${orders.length?`<div style="font-size:12px;color:var(--t2);font-weight:600">Last order: #${orders[0].id} · ${orders[0].date||''}</div>`:''}
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════
+//  REPORTS
+// ═══════════════════════════════════════
+function buildReports() {
+  const totalRev = ALL_ORDERS.reduce((a,o)=>a+(o.total||0),0);
+  const today = new Date().toDateString();
+  const todayRev = ALL_ORDERS.filter(o=>new Date(o.timestamp).toDateString()===today).reduce((a,o)=>a+(o.total||0),0);
+  const totalItems = ALL_ORDERS.reduce((a,o)=>a+(o.itemDetails||o.items||[]).length,0);
+  document.getElementById('rep-stats').innerHTML=[
+    {i:'💰',v:'Rs.'+totalRev.toLocaleString(),l:'Total Revenue'},
+    {i:'📅',v:'Rs.'+todayRev.toLocaleString(),l:"Today's Revenue"},
+    {i:'📋',v:ALL_ORDERS.length,l:'Total Invoices'},
+    {i:'💊',v:totalItems,l:'Items Ordered'},
+    {i:'👥',v:ALL_CUSTS.length,l:'Customers'},
+    {i:'✅',v:ALL_ORDERS.filter(o=>o.status==='delivered').length,l:'Delivered'},
+  ].map(s=>`<div class="rep-card"><div class="ri">${s.i}</div><div class="rv">${s.v}</div><div class="rl">${s.l}</div></div>`).join('');
+
+  const medMap={};
+  ALL_ORDERS.forEach(o=>(o.itemDetails||[]).forEach(it=>{
+    const k=it.name+(it.strength?' '+it.strength:'');
+    if(!medMap[k]) medMap[k]={qty:0,rev:0};
+    medMap[k].qty+=it.qty; medMap[k].rev+=it.price*it.qty;
+  }));
+  document.getElementById('top-meds').innerHTML=Object.entries(medMap).sort((a,b)=>b[1].qty-a[1].qty).slice(0,10)
+    .map(([n,d])=>`<tr><td style="font-weight:700">${n}</td><td style="font-weight:800;color:var(--acc)">${d.qty}</td><td style="font-weight:800;color:var(--acc2)">Rs.${d.rev.toFixed(0)}</td></tr>`).join('')
+    || '<tr><td colspan="3" style="text-align:center;color:var(--t3);padding:20px">No data</td></tr>';
+
+  const catMap={};
+  ALL_ORDERS.forEach(o=>(o.itemDetails||[]).forEach(it=>{
+    const m=ALL_MEDS.find(x=>String(x.id)===String(it.id));
+    const cat=m?.cat||it.cat||'General';
+    if(!catMap[cat]) catMap[cat]={qty:0,rev:0};
+    catMap[cat].qty+=it.qty; catMap[cat].rev+=it.price*it.qty;
+  }));
+  document.getElementById('cat-sales').innerHTML=Object.entries(catMap).sort((a,b)=>b[1].rev-a[1].rev)
+    .map(([cat,d])=>`<tr><td style="font-weight:700">${cat}</td><td style="font-weight:800;color:var(--acc)">${d.qty}</td><td style="font-weight:800;color:var(--acc2)">Rs.${d.rev.toFixed(0)}</td></tr>`).join('')
+    || '<tr><td colspan="3" style="text-align:center;color:var(--t3);padding:20px">No data</td></tr>';
+
+  const days=[]; for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(d);}
+  document.getElementById('daily-sales').innerHTML=days.map(d=>{
+    const ds=d.toDateString();
+    const dayOs=ALL_ORDERS.filter(o=>new Date(o.timestamp).toDateString()===ds);
+    const rev=dayOs.reduce((a,o)=>a+(o.total||0),0);
+    return `<tr><td>${d.toLocaleDateString('en-PK',{weekday:'short',month:'short',day:'numeric'})}</td><td style="font-weight:800;color:var(--acc)">${dayOs.length}</td><td style="font-weight:800;color:var(--acc2)">Rs.${rev.toLocaleString()}</td></tr>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════
+//  SETTINGS
+// ═══════════════════════════════════════
+function buildSettingsPage() {
+  document.getElementById('set-name').value=SETTINGS.name||'Wellcare Pharmacy';
+  document.getElementById('set-addr').value=SETTINGS.addr||'';
+  document.getElementById('set-phone').value=SETTINGS.phone||'0325-7343002';
+  document.getElementById('set-footer').value=SETTINGS.footer||'Always There To Care — Thank You!';
+  document.getElementById('set-ph').value=ADMIN_CREDS.phone||'';
+  updateSettingsStats();
+  const today=new Date().toDateString();
+  const todayOs=ALL_ORDERS.filter(o=>new Date(o.timestamp).toDateString()===today);
+  document.getElementById('quick-stats').innerHTML=[
+    {l:'Orders Today',v:todayOs.length},
+    {l:"Today's Revenue",v:'Rs.'+todayOs.reduce((a,o)=>a+(o.total||0),0).toLocaleString()},
+    {l:'Pending',v:ALL_ORDERS.filter(o=>o.status==='pending').length},
+    {l:'Delivered Today',v:todayOs.filter(o=>o.status==='delivered').length},
+  ].map(s=>`<div class="set-row"><label>${s.l}</label><span>${s.v}</span></div>`).join('');
+}
+function updateSettingsStats() {
+  document.getElementById('set-med').textContent=ALL_MEDS.length;
+  document.getElementById('set-ord').textContent=ALL_ORDERS.length;
+  document.getElementById('set-cust').textContent=ALL_CUSTS.length;
+}
+async function saveSettings() {
+  SETTINGS={name:document.getElementById('set-name').value.trim(),addr:document.getElementById('set-addr').value.trim(),phone:document.getElementById('set-phone').value.trim(),footer:document.getElementById('set-footer').value.trim()};
+  localStorage.setItem('wc_settings',JSON.stringify(SETTINGS));
+  if(fbDB) await fbDB.ref('settings').set(SETTINGS);
+  showToast('💾 Settings saved','ok');
+}
+function saveCreds() {
+  const ph=document.getElementById('set-ph').value.trim();
+  const pw=document.getElementById('set-pw').value;
+  if(!ph) return showToast('⚠️ Enter phone','err');
+  if(pw&&pw.length<6) return showToast('⚠️ Password min 6 chars','err');
+  ADMIN_CREDS={phone:ph,pass:pw||ADMIN_CREDS.pass};
+  localStorage.setItem('wc_admin_creds',JSON.stringify(ADMIN_CREDS));
+  document.getElementById('set-pw').value='';
+  showToast('🔐 Credentials updated','ok');
+}
+
+// ═══════════════════════════════════════
+//  EXPORT / IMPORT
+// ═══════════════════════════════════════
+function exportAll() {
+  const data={orders:ALL_ORDERS,medicines:ALL_MEDS,customers:ALL_CUSTS,settings:SETTINGS,exported:new Date().toISOString()};
+  dlFile('wellcare-backup-'+Date.now()+'.json',JSON.stringify(data,null,2),'application/json');
+  showToast('📦 Backup exported','ok');
+}
+function exportOrders() {
+  let csv='Invoice,Date,Customer,Phone,Email,Area,Address,Items,Total,Status\n';
+  ALL_ORDERS.forEach(o=>{ csv+=`"${o.id}","${o.date}","${o.customerName}","${o.phone}","${o.email||''}","${o.area}","${o.address}","${(o.items||[]).join('; ')}",${o.total},"${o.status}"\n`; });
+  dlFile('wellcare-orders.csv',csv,'text/csv');
+  showToast('📥 Orders exported','ok');
+}
+function exportInventory() {
+  let csv='ID,Name,Strength,Form,Category,Pack,Price,Rx\n';
+  ALL_MEDS.forEach(m=>{ csv+=`${m.id},"${m.name}","${m.strength||''}","${m.form}","${m.cat}","${m.unit}",${m.price},${m.rx?'Yes':'No'}\n`; });
+  dlFile('wellcare-inventory.csv',csv,'text/csv');
+  showToast('📥 Inventory exported','ok');
+}
+function exportCustomers() {
+  let csv='Name,Phone,Email,Joined\n';
+  ALL_CUSTS.forEach(c=>{ csv+=`"${c.fn} ${c.ln}","${c.phone}","${c.email}","${new Date(c.joined).toLocaleDateString()}"\n`; });
+  dlFile('wellcare-customers.csv',csv,'text/csv');
+  showToast('📥 Customers exported','ok');
+}
+function restoreData(e) {
+  const file=e.target.files[0]; if(!file) return;
+  const r=new FileReader();
+  r.onload=async ev=>{
+    try {
+      const d=JSON.parse(ev.target.result);
+      if(d.medicines&&fbDB){ const obj={}; d.medicines.forEach(m=>obj[m.id]=m); await fbDB.ref('medicines').set(obj); }
+      if(d.orders&&fbDB){ const obj={}; d.orders.forEach(o=>obj[o.id]=o); await fbDB.ref('orders').set(obj); }
+      showToast('✅ Data restored to Firebase','ok');
+    } catch(err){ showToast('❌ Invalid backup file','err'); }
+  };
+  r.readAsText(file);
+}
+async function clearOrders() {
+  if(!fbDB) return;
+  await fbDB.ref('orders').remove();
+  await fbDB.ref('admin_notifications').remove();
+  showToast('🗑️ Orders cleared','ok');
+}
+function dlFile(name,content,type) { const b=new Blob([content],{type}); const u=URL.createObjectURL(b); const a=document.createElement('a'); a.href=u; a.download=name; a.click(); URL.revokeObjectURL(u); }
+
+// ═══════════════════════════════════════
+//  UTILS
+// ═══════════════════════════════════════
+function cap(s){ return s?s.charAt(0).toUpperCase()+s.slice(1):''; }
+let ttimer;
+function showToast(msg,type='') {
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.className=`toast ${type} show`;
+  clearTimeout(ttimer);
+  ttimer=setTimeout(()=>t.className='toast',3000);
+}
+</script>
+</body>
+</html>
